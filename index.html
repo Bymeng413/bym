@@ -133,6 +133,34 @@
     0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-4px); }
     55%{ transform:translateX(4px); } 80%{ transform:translateX(-2px); }
   }
+  /* spin-direction toggle (bottom-left, clear of the skill button) */
+  .spinbtn{
+    position:absolute; left:14px; bottom:14px; z-index:6;
+    min-height:58px; padding:7px 16px 7px 12px; border-radius:999px; cursor:pointer;
+    border:1.5px solid rgba(53,214,255,.6); background:rgba(8,12,28,.87);
+    color:var(--ink); font:inherit;
+    display:flex; align-items:center; gap:9px;
+    box-shadow:0 10px 28px rgba(0,0,0,.55); touch-action:manipulation;
+  }
+  .spinbtn:active{ transform:scale(.95); }
+  .spinbtn:disabled{ opacity:.5; cursor:default; }
+  .spinarrow{
+    font-size:31px; line-height:1; color:var(--cyan); display:inline-block;
+    animation:spincw 1.7s linear infinite;
+  }
+  .spinarrow.ccw{ animation-direction:reverse; }
+  @keyframes spincw{ to{ transform:rotate(360deg); } }
+  .spinmeta{ display:flex; flex-direction:column; align-items:flex-start; line-height:1.22; }
+  .spinmeta b{ font-size:16.5px; letter-spacing:.04em; }
+  .spinmeta small{ font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  @media (max-width:600px){
+    .spinbtn{ left:10px; bottom:10px; min-height:54px; padding:6px 13px 6px 10px; }
+    .spinarrow{ font-size:27px; }
+    .spinmeta b{ font-size:15px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .spinarrow{ animation:none; }
+  }
   .skillflash{
     position:absolute; left:50%; top:38%; transform:translate(-50%,-50%);
     z-index:7; pointer-events:none; white-space:nowrap;
@@ -226,9 +254,18 @@
   .hint b{ color:var(--ink); }
   .powerwrap{ display:none; margin-top:10px; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
   .powerwrap.on{ display:flex; }
-  .powerwrap .track{ flex:1; margin-top:0; height:16px; }
+  .powerwrap .track{ flex:1; margin-top:0; height:16px; position:relative; }
   #powerFill{ background:linear-gradient(90deg,#3fe0a0,#ffc94d 60%,#ff5a3c); width:0%; transition:none; }
-  #powerPct{ font-variant-numeric:tabular-nums; font-weight:800; color:var(--ink); min-width:44px; text-align:right; }
+  .perfectzone{
+    position:absolute; top:0; bottom:0; left:82%; width:12%; pointer-events:none;
+    background:repeating-linear-gradient(45deg, rgba(255,201,77,.6) 0 5px, rgba(255,201,77,.28) 5px 10px);
+    border-left:2px solid var(--gold); border-right:2px solid var(--gold);
+    box-shadow:0 0 10px rgba(255,201,77,.55);
+  }
+  .powerwrap.perfect .track{ box-shadow:0 0 0 2px var(--gold), 0 0 20px rgba(255,201,77,.85); }
+  .powerwrap.perfect #powerPct{ color:var(--gold); }
+  .powerwrap.near #powerPct{ color:#ffd98a; }
+  #powerPct{ font-variant-numeric:tabular-nums; font-weight:800; color:var(--ink); min-width:82px; text-align:right; }
 
   /* ---------- side panel / selection ---------- */
   .panel{
@@ -374,6 +411,10 @@
           <div id="glFail"><b>3D 画面没能启动</b><span>这台设备的浏览器暂时不支持 WebGL，所以竞技场显示不出来。换一个浏览器（或更新系统）再打开，就能正常对战了。</span></div>
         </div>
         <button class="cambtn" id="camBtn" aria-label="切换视角" title="切换视角：斜视 / 俯视 / 特写">📷 <span id="camLabel">斜视</span></button>
+        <button class="spinbtn" id="spinBtn" aria-label="切换旋转方向" title="切换左旋 / 右旋（发射前，快捷键 R）">
+          <span class="spinarrow" id="spinArrow">↻</span>
+          <span class="spinmeta"><b id="spinDirLabel">右旋</b><small id="spinRelLabel">与 AI 反向 · 硬撞</small></span>
+        </button>
         <button class="skillbtn" id="skillBtn" aria-label="释放技能" title="能量满时释放技能（战斗中也可按空格）" disabled>
           <span class="skname" id="skillBtnName">疾风冲刺</span>
           <span class="skpct" id="skillBtnPct">—</span>
@@ -404,11 +445,11 @@
 
       <div class="powerwrap" id="powerWrap">
         <span>蓄力</span>
-        <div class="track"><div class="fill" id="powerFill"></div></div>
+        <div class="track"><div class="fill" id="powerFill"></div><div class="perfectzone" title="完美区 82%–94%"></div></div>
         <span id="powerPct">0%</span>
       </div>
 
-      <p class="hint" id="hint"><b>按住场地蓄力</b>（约 1.2 秒蓄满），按住时拖动调整方向，<b>松手发射</b>。蓄得越久转速越高。</p>
+      <p class="hint" id="hint">先看 AI 的旋转方向，点左下角选<b>同向磨转</b>或<b>反向硬撞</b>；<b>按住场地蓄力</b>，在 82%–94% 金色完美区松手转速 +12%，拖动调整方向。</p>
     </div>
 
     <!-- side -->
@@ -421,7 +462,7 @@
         <div class="variants" id="variantCards"></div>
         <div class="aipick">
           <span id="aiDisc"></span>
-          <div class="txt">AI 本局使用 <b id="aiPickName">—</b><span class="tag" id="aiPickTag"></span>
+          <div class="txt">AI 本局使用 <b id="aiPickName">—</b><span class="tag" id="aiPickTag"></span><span class="tag" id="aiDirTag"></span>
             <span id="aiPickDesc"></span><span class="nums" id="aiPickNums"></span></div>
         </div>
       </section>
@@ -436,6 +477,8 @@
           <li><span class="pts">+1 分</span><span><b>停转胜</b>：对方转速先耗尽、倒下停转。</span></li>
           <li><span class="pts">+2 分</span><span><b>击飞胜</b>：把对方撞出场地。靠边时挨重击最危险，轻陀螺尤其怕。</span></li>
           <li><span class="pts">+2 分</span><span><b>解体胜</b>：把对方结构打空。结构低于 60% 出现裂纹，低于 30% 冒烟警告。</span></li>
+          <li><span class="pts">发射</span><span><b>按住蓄力、松手发射</b>（约 1.2 秒蓄满）。蓄力条和蓄力环上有一段<b>金色完美区（82%–94%）</b>，在区内松手触发<b>完美发射</b>：初始转速额外 +12%。蓄满 100% 冲刺速度最快、但没有转速加成——稳蓄满还是赌完美时机，自己选。AI 偶尔也会完美发射。</span></li>
+          <li><span class="pts">旋转</span><span>发射前点场地左下角切换<b>左旋 ↺ / 右旋 ↻</b>，AI 本局的方向会提前显示。同向相撞摩擦窃转明显、<b>转速高的一方占便宜</b>，适合耐力磨转；反向相撞迎面硬撞，<b>结构伤害和击退更高</b>、更易解体/击飞，但自己也更伤。旋转方向还会让走位带一点弧线漂移。</span></li>
           <li><span class="pts">技能</span><span><b>能量</b>靠碰撞积攒（主动撞涨得快，挨打也涨一点），满了点右下角按钮或按空格释放，一局通常能放 1 次。攻击型<b>「疾风冲刺」</b>朝对手猛冲，下一撞结构伤害大增，但冲空会冲过头靠近边缘；防御型<b>「铁壁护盾」</b>约 2 秒大幅减免结构伤害、反弹击退且掉转减慢；耐力型<b>「回旋加速」</b>恢复转速且数秒内衰减大幅减慢。AI 也会放技能——盯住它的能量条，释放前会有闪烁预警。</span></li>
           <li><span class="pts">3 分</span><span>先拿到 <b>3 分</b> 赢下整场。碗形场地会把陀螺拉回中心继续缠斗。</span></li>
         </ul>
@@ -453,6 +496,11 @@
 var TOP_CORE = (function(){
 "use strict";
 var W = 640, CX = 320, CY = 320, R = 272;
+/* Perfect launch: releasing charge inside [82%, 94%] grants +12% spin.
+   Full charge is still the fastest launch but gets no bonus, so the
+   player trades raw speed for spin by timing the release. */
+var PERFECT_MIN = 0.82, PERFECT_MAX = 0.94, PERFECT_BONUS = 1.12, SPIN_CAP = 112;
+function isPerfectPower(power){ return power >= PERFECT_MIN && power <= PERFECT_MAX; }
 
 var TYPES = {
   attack:  { key:"attack",  name:"攻击型", identity:"满场找撞", tabColor:"#ff5a3c",
@@ -542,13 +590,14 @@ function derive(v){
   };
 }
 
-function makeTop(side, variantKey){
+function makeTop(side, variantKey, dir){
   var v = BY_KEY[variantKey], p = derive(v), isYou = side === "you";
   return {
     side: side, isYou: isYou, v: v, t: TYPES[v.type], s: v.stats, p: p,
     x: CX, y: isYou ? CY + R*0.56 : CY - R*0.56,
     vx: 0, vy: 0, spin: 0, angle: Math.random()*6.28,
-    dir: isYou ? 1 : -1,
+    dir: dir === -1 ? -1 : 1,   /* +1 right/clockwise spin, -1 left/counter */
+    launchPower: 0, perfectLaunch: false,
     hp: p.hpMax, hpMax: p.hpMax,
     energy: 0, fullT: 0, skillsUsed: 0,
     dashT: 0, dashArmT: 0, dashDx: 0, dashDy: 0, shieldT: 0, regenT: 0,
@@ -559,7 +608,7 @@ function makeTop(side, variantKey){
 }
 function createBattle(youKey, aiKey, opts){
   opts = opts || {};
-  return { tops: [ makeTop("you", youKey), makeTop("ai", aiKey) ],
+  return { tops: [ makeTop("you", youKey, opts.youDir), makeTop("ai", aiKey, opts.aiDir) ],
            time: 0, tick: 0, result: null, events: [],
            skills: opts.skills !== false,
            auto: { you: !!opts.autoYou, ai: opts.autoAi !== false } };
@@ -592,9 +641,21 @@ function activateSkill(st, top){
   return true;
 }
 function launchTop(top, power, dx, dy){
-  top.spin = 48 + 52*power;
+  top.launchPower = power;
+  top.perfectLaunch = isPerfectPower(power);
+  top.spin = Math.min(SPIN_CAP, (48 + 52*power) * (top.perfectLaunch ? PERFECT_BONUS : 1));
   var sp = 130 + 270*power;
   top.vx = dx*sp; top.vy = dy*sp;
+  return top.perfectLaunch;
+}
+/* AI launch power: mostly ordinary, ~12% land in the perfect zone.
+   Mean power matches the old uniform 0.62-1.00 draw. */
+function aiLaunchPower(rng){
+  rng = rng || Math.random;
+  var r = rng();
+  if (r < 0.12) return PERFECT_MIN + rng()*(PERFECT_MAX - PERFECT_MIN);
+  if (r < 0.70) return 0.62 + rng()*0.20;
+  return 0.945 + rng()*0.055;
 }
 
 function stepTop(st, top, foe, dt){
@@ -611,6 +672,7 @@ function stepTop(st, top, foe, dt){
   var late = st.time > 12.5 ? 1 + (st.time-12.5)*0.15 : 1;
   var wobbleExtra = top.spin < 26 ? (26-top.spin)*0.06 : 0;
   top.spin -= (p.decay*late*(top.regenT > 0 ? 0.7 : 1)*(top.shieldT > 0 ? 0.55 : 1) + wobbleExtra) * dt;
+  if (top.spin > 100) top.spin -= (top.spin - 100)*0.35*dt;   /* over-rev from a perfect launch bleeds off */
   if (top.spin <= 0){ top.spin = 0; top.stopped = true; }
   top.angle += top.dir * (2 + top.spin*0.55) * dt;
   top.wobble += dt * (top.spin < 30 ? 14 : 4);
@@ -629,7 +691,9 @@ function stepTop(st, top, foe, dt){
       top.vx += -nx*radial*dt; top.vy += -ny*radial*dt;
       var tx = -ny*top.dir, ty = nx*top.dir;
       var vt = top.vx*tx + top.vy*ty;
-      var want = 150*spinF + 26;
+      /* same-spin foe runs the ring the same way: hold a slower ring so
+         the chase can actually close instead of orbiting forever */
+      var want = (132*spinF + 22) * (foe && foe.dir === top.dir ? 0.8 : 1);
       var dv = (want - vt) * Math.min(1, 1.9*dt);
       top.vx += tx*dv; top.vy += ty*dv;
       var bowlS = 300*(dist/R)*p.bowlMul;
@@ -643,7 +707,9 @@ function stepTop(st, top, foe, dt){
         /* flat tip: actively hunts the opponent */
         var fx = foe.x - top.x, fy = foe.y - top.y;
         var fd = Math.hypot(fx, fy) || 0.001;
-        var seek = p.seek * (0.35 + 0.65*spinF);
+        /* same-spin prey runs the same way around the bowl: cut across
+           and hunt harder, or the chase never lands a solid hit */
+        var seek = p.seek * (0.35 + 0.65*spinF) * (foe.dir === top.dir ? 2.1 : 1);
         top.vx += fx/fd*seek*dt; top.vy += fy/fd*seek*dt;
         /* a little wander so it roams instead of ramming in a straight line */
         var wob = Math.sin(st.time*2.7 + top.wobble) * 55;
@@ -659,6 +725,15 @@ function stepTop(st, top, foe, dt){
     /* locked-direction lunge: no steering, a whiff overshoots toward the rim */
     top.vx += top.dashDx*1350*dt;
     top.vy += top.dashDy*1350*dt;
+  }
+  if (top.dashT <= 0 && !top.exited){
+    /* spin direction bends the path into a slight arc (Magnus-style) */
+    var spd0 = Math.hypot(top.vx, top.vy);
+    if (spd0 > 30){
+      var curve = 15*spinF*top.dir, vx0 = top.vx;
+      top.vx += -top.vy/spd0*curve*dt;
+      top.vy += vx0/spd0*curve*dt;
+    }
   }
   var damp = Math.exp(-p.friction*dt);
   top.vx *= damp; top.vy *= damp;
@@ -711,6 +786,7 @@ function collide(st, a, b){
   var impact = -vn;
   var driveA = Math.max(0, a.vx*nx + a.vy*ny);
   var driveB = Math.max(0, -(b.vx*nx + b.vy*ny));
+  var sameSpin = a.dir === b.dir;
   var j = -1.78*vn / imSum;                      /* restitution ~0.78 */
   a.vx -= j*nx*ima; a.vy -= j*ny*ima;
   b.vx += j*nx*imb; b.vy += j*ny*imb;
@@ -722,14 +798,22 @@ function collide(st, a, b){
     if (b.dashArmT > 0) kbA *= 1.35;
     if (a.dashArmT > 0) kbB *= 1.35;
   }
+  /* Spin direction matchup: counter-spin hits head-on (more structure
+     damage and knockback, both sides hurt); same-spin grazes (less
+     damage, but friction and spin-stealing below decide the long game). */
+  var dirKnockMul = sameSpin ? 1.0 : 1.04;
+  kbA *= dirKnockMul; kbB *= dirKnockMul;
   if (a.shieldT > 0){ kbB += kbA*0.4; kbA *= 0.55; }   /* shield reflects the shove */
   if (b.shieldT > 0){ kbA += kbB*0.4; kbB *= 0.55; }
   a.vx -= nx*kbA; a.vy -= ny*kbA;
   b.vx += nx*kbB; b.vy += ny*kbB;
-  /* tangential kick from opposing spins */
-  var tx = -ny, ty = nx, spinKick = impact*0.1;
-  a.vx += tx*spinKick*a.dir; a.vy += ty*spinKick*a.dir;
-  b.vx += tx*spinKick*b.dir; b.vy += ty*spinKick*b.dir;
+  /* Tangential friction from contact-surface slip: same-spin surfaces
+     rub head-on and kick the tops apart sideways; counter-spin surfaces
+     move together at the contact point, so there is no sideways kick
+     and the hit goes straight through (the hard counter-spin impact). */
+  var tx = -ny, ty = nx, spinKick = impact*0.1*(a.dir + b.dir)/2;
+  a.vx -= tx*spinKick; a.vy -= ty*spinKick;
+  b.vx += tx*spinKick; b.vy += ty*spinKick;
 
   if (impact < 55) return;
   var driveSum = driveA + driveB || 1;
@@ -739,8 +823,9 @@ function collide(st, a, b){
     a.energy = Math.min(100, a.energy + eGain*(0.45 + 0.85*driveA/driveSum));
     b.energy = Math.min(100, b.energy + eGain*(0.45 + 0.85*driveB/driveSum));
   }
-  var dmgToA = structureDamage(b, a, impact, driveB/driveSum);
-  var dmgToB = structureDamage(a, b, impact, driveA/driveSum);
+  var dirDmgMul = sameSpin ? 1.0 : 1.03;
+  var dmgToA = structureDamage(b, a, impact, driveB/driveSum) * dirDmgMul;
+  var dmgToB = structureDamage(a, b, impact, driveA/driveSum) * dirDmgMul;
   if (impact >= 80){
     if (b.dashArmT > 0){ dmgToA *= 1.7; b.dashArmT = 0; }
     if (a.dashArmT > 0){ dmgToB *= 1.7; a.dashArmT = 0; }
@@ -756,8 +841,21 @@ function collide(st, a, b){
     return Math.min(13, impact/55 * (foe.p.atkFactor/me.p.defFactor) * (0.6 + Math.max(0,foeSpin)/130));
   }
   function spinSteal(foe){ return Math.max(0, foe.p.atkFactor - 1.15) * impact/150; }
-  a.spin = Math.min(100, spinA - spinLoss(a, b, spinB)*(a.shieldT > 0 ? 0.5 : 1) + spinSteal(a));
-  b.spin = Math.min(100, spinB - spinLoss(b, a, spinA)*(b.shieldT > 0 ? 0.5 : 1) + spinSteal(b));
+  /* Same-spin contact rubs: both bleed extra spin, but the faster top
+     steals from the slower one. Counter-spin steals little. */
+  var lossMul = sameSpin ? 1.0 : 1.12;
+  var stealMulA = sameSpin ? (spinA >= spinB ? 1.1 : 0.85) : 0.85;
+  var stealMulB = sameSpin ? (spinB >  spinA ? 1.1 : 0.85) : 0.85;
+  var transfer = 0;
+  if (sameSpin){
+    var spinDiff = spinA - spinB;
+    transfer = Math.sign(spinDiff) * Math.min(2.2, Math.abs(spinDiff)/38)
+             * Math.min(1, impact/260) * 0.2;
+  }
+  a.spin = Math.min(SPIN_CAP, spinA - spinLoss(a, b, spinB)*lossMul*(a.shieldT > 0 ? 0.5 : 1)
+             + spinSteal(a)*stealMulA + transfer);
+  b.spin = Math.min(SPIN_CAP, spinB - spinLoss(b, a, spinA)*lossMul*(b.shieldT > 0 ? 0.5 : 1)
+             + spinSteal(b)*stealMulB - transfer);
   a.flash = b.flash = Math.min(1, impact/420);
 
   st.events.push({
@@ -851,10 +949,15 @@ function stepBattle(st, dt){
 function simulate(youKey, aiKey, rng, opts){
   rng = rng || Math.random;
   opts = opts || {};
+  var youDir = opts.youDir || (rng() < 0.5 ? -1 : 1);
+  var aiDir  = opts.aiDir  || (rng() < 0.5 ? -1 : 1);
   var st = createBattle(youKey, aiKey,
-    { skills: opts.skills !== false, autoYou: true, autoAi: true });
-  st.tops.forEach(function(top){
-    var power = 0.62 + rng()*0.38;
+    { skills: opts.skills !== false, autoYou: true, autoAi: true,
+      youDir: youDir, aiDir: aiDir });
+  st.tops.forEach(function(top, idx){
+    var power = idx === 0
+      ? (opts.youPower != null ? opts.youPower : aiLaunchPower(rng))
+      : (opts.aiPower  != null ? opts.aiPower  : aiLaunchPower(rng));
     var ang = Math.atan2(CY - top.y, CX - top.x) + (rng()-0.5)*1.0;
     launchTop(top, power, Math.cos(ang), Math.sin(ang));
   });
@@ -870,6 +973,8 @@ function simulate(youKey, aiKey, rng, opts){
            kind: st.result ? st.result.kind : "timeout",
            duration: st.time,
            skillsUsed: [st.tops[0].skillsUsed, st.tops[1].skillsUsed],
+           dirs: [youDir, aiDir],
+           perfect: [st.tops[0].perfectLaunch, st.tops[1].perfectLaunch],
            firstSkill: firstSkill };
 }
 
@@ -878,7 +983,9 @@ return {
   TYPES: TYPES, TYPE_KEYS: TYPE_KEYS, VARIANTS: VARIANTS, BY_KEY: BY_KEY,
   variantsOf: variantsOf, derive: derive,
   makeTop: makeTop, createBattle: createBattle, launchTop: launchTop,
-  activateSkill: activateSkill, stepBattle: stepBattle, simulate: simulate
+  activateSkill: activateSkill, stepBattle: stepBattle, simulate: simulate,
+  PERFECT_MIN: PERFECT_MIN, PERFECT_MAX: PERFECT_MAX, PERFECT_BONUS: PERFECT_BONUS,
+  isPerfectPower: isPerfectPower, aiLaunchPower: aiLaunchPower
 };
 })();
 </script>
@@ -899,6 +1006,10 @@ var round = 1, scoreYou = 0, scoreAi = 0;
 var selType = "attack";
 var selVariant = { attack:"chiya", defense:"panshi", stamina:"hengx" };
 var aiVariant = "panshi";
+var playerDir = 1, aiDir = -1;   /* +1 right/clockwise, -1 left/counter */
+function dirName(dir){ return dir > 0 ? "右旋" : "左旋"; }
+function dirArrow(dir){ return dir > 0 ? "↻" : "↺"; }
+function sameDir(){ return playerDir === aiDir; }
 var battle = null, tops = [];
 var shake = 0, hitstop = 0, slowmo = 0, lastHitFx = 0, endTimer = 0, pendingResult = null;
 var settleFxAcc = 0, guidedSkill = false;
@@ -915,17 +1026,20 @@ function setBanner(text, cls, holdMs){
   bannerUntil = holdMs ? performance.now() + holdMs : 0;
 }
 function resetRound(rerollAi){
-  if (rerollAi) aiVariant = C.VARIANTS[Math.floor(Math.random()*C.VARIANTS.length)].key;
-  battle = C.createBattle(playerKey(), aiVariant);
+  if (rerollAi){
+    aiVariant = C.VARIANTS[Math.floor(Math.random()*C.VARIANTS.length)].key;
+    aiDir = Math.random() < 0.5 ? -1 : 1;
+  }
+  battle = C.createBattle(playerKey(), aiVariant, { youDir: playerDir, aiDir: aiDir });
   tops = battle.tops;
   shake = 0; hitstop = 0; slowmo = 0; pendingResult = null; charge = null; settleFxAcc = 0;
   stopChargeTone();
   state = "aim";
   overlay.classList.remove("show");
   labelsBox.style.opacity = "1";
-  $("powerWrap").classList.remove("on");
+  $("powerWrap").classList.remove("on", "perfect", "near");
   setBanner("第 " + round + " 局 · 按住蓄力！");
-  hint.innerHTML = "<b>按住场地蓄力</b>（约 1.2 秒蓄满），按住时拖动调整方向，<b>松手发射</b>。蓄得越久转速越高。场地右上角可切换视角。";
+  hint.innerHTML = "AI 本局<b>" + dirName(aiDir) + " " + dirArrow(aiDir) + "</b>：点左下角选<b>同向磨转</b>或<b>反向硬撞</b>；<b>按住蓄力</b>，在 82%–94% 金色完美区松手转速 +12%，拖动调方向。";
   clearFx();
   ensureTopMeshes();
   syncSelectionUI(); syncScoreUI(); syncBars();
@@ -1065,6 +1179,28 @@ function sfxSkill(key){
     });
   }
 }
+function sfxPerfect(){
+  if (!AC) return; var t = AC.currentTime;
+  [784, 988, 1319, 1568].forEach(function(n, i){
+    var o = AC.createOscillator(); o.type = "triangle"; o.frequency.value = n;
+    var g = AC.createGain(); var st = t + i*0.07;
+    g.gain.setValueAtTime(0.001, st);
+    g.gain.exponentialRampToValueAtTime(0.26, st + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, st + 0.5);
+    o.connect(g); g.connect(master); o.start(st); o.stop(st + 0.55);
+  });
+}
+function sfxPerfectCue(enter){
+  if (!AC) return; var t = AC.currentTime;
+  var o = AC.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(enter ? 1320 : 880, t);
+  o.frequency.exponentialRampToValueAtTime(enter ? 1760 : 660, t + 0.09);
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(enter ? 0.16 : 0.07, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
+}
 function sfxSkillWarn(){
   if (!AC) return; var t = AC.currentTime;
   var o = AC.createOscillator(); o.type = "square"; o.frequency.value = 1180;
@@ -1141,7 +1277,8 @@ function discSVG(v, size){
 var STAT_LABELS = [["atk","攻击"],["def","防御"],["sta","耐力"],["wgt","重量"],["str","结构"]];
 var tabEls = {}, cardEls = {};
 function rebuildBattlePreview(){
-  battle = C.createBattle(playerKey(), aiVariant); tops = battle.tops;
+  battle = C.createBattle(playerKey(), aiVariant, { youDir: playerDir, aiDir: aiDir });
+  tops = battle.tops;
   ensureTopMeshes(); syncSelectionUI(); syncBars();
 }
 (function buildTabs(){
@@ -1200,14 +1337,36 @@ function syncSelectionUI(){
   var tag = $("aiPickTag");
   tag.textContent = at.name; tag.style.background = av.color;
   $("aiPickDesc").textContent = av.trait + " — " + av.desc;
+  var dirTag = $("aiDirTag");
+  dirTag.textContent = dirName(aiDir) + " " + dirArrow(aiDir);
+  dirTag.style.background = "#ffc94d";
   $("aiPickNums").textContent = STAT_LABELS.map(function(p){ return p[1] + av.stats[p[0]]; }).join(" · ")
-    + " · 技能「" + at.skill.name + "」";
+    + " · 技能「" + at.skill.name + "」 · 旋转" + dirName(aiDir);
   $("youTypeLabel").textContent = C.BY_KEY[playerKey()].name + " · 转速";
   $("aiTypeLabel").textContent = av.name + " · 转速";
   if (topLabels[0]){
-    topLabels[0].textContent = "你 · " + C.BY_KEY[playerKey()].name;
-    topLabels[1].textContent = "AI · " + av.name;
+    topLabels[0].textContent = "你 · " + C.BY_KEY[playerKey()].name + " " + dirArrow(playerDir);
+    topLabels[1].textContent = "AI · " + av.name + " " + dirArrow(aiDir);
   }
+  syncSpinUI();
+}
+function syncSpinUI(){
+  var btn = $("spinBtn");
+  $("spinArrow").textContent = dirArrow(playerDir);
+  $("spinArrow").classList.toggle("ccw", playerDir < 0);
+  $("spinDirLabel").textContent = dirName(playerDir);
+  $("spinRelLabel").textContent = sameDir() ? "与 AI 同向 · 磨转" : "与 AI 反向 · 硬撞";
+  btn.disabled = state !== "aim";
+  btn.setAttribute("aria-label", "当前" + dirName(playerDir) + "，" +
+    (sameDir() ? "与 AI 同向" : "与 AI 反向") + "，点击切换旋转方向");
+}
+function toggleSpinDir(){
+  if (state !== "aim") return;
+  ensureAudio();
+  playerDir = -playerDir;
+  rebuildBattlePreview();
+  setBanner(dirName(playerDir) + " " + dirArrow(playerDir) + " · " +
+    (sameDir() ? "与 AI 同向 · 磨转" : "与 AI 反向 · 硬撞"), null, 1300);
 }
 function syncScoreUI(){
   $("scoreYou").textContent = scoreYou;
@@ -1222,11 +1381,11 @@ function syncBars(){
   if (!tops.length) return;
   [["You",tops[0]],["Ai",tops[1]]].forEach(function(pair){
     var top = pair[1];
-    var spinPct = Math.max(0, Math.min(100, top.spin));
+    var spinRaw = Math.max(0, top.spin);
     var bar = $("spin" + pair[0]);
-    bar.style.width = spinPct + "%";
-    bar.classList.toggle("low", spinPct < 25 && state === "battle");
-    $("spin" + pair[0] + "Pct").textContent = state === "aim" ? "待发射" : Math.round(spinPct) + "%";
+    bar.style.width = Math.min(100, spinRaw) + "%";
+    bar.classList.toggle("low", spinRaw < 25 && state === "battle");
+    $("spin" + pair[0] + "Pct").textContent = state === "aim" ? "待发射" : Math.round(spinRaw) + "%";
     var hpPct = Math.max(0, top.hp/top.hpMax*100);
     var hb = $("burst" + pair[0]);
     hb.style.width = hpPct + "%";
@@ -1281,6 +1440,10 @@ function tryPlayerSkill(){
 skillBtn.addEventListener("pointerdown", function(e){
   e.preventDefault(); e.stopPropagation();
   tryPlayerSkill();
+});
+$("spinBtn").addEventListener("pointerdown", function(e){
+  e.preventDefault(); e.stopPropagation();
+  toggleSpinDir();
 });
 function flashBar(side){
   var el = side === "you" ? $("barYou") : $("barAi");
@@ -1925,7 +2088,7 @@ function updateFx(dt){
 
 /* ---------- aim / charge visuals ---------- */
 var aimGroup = null, aimShaft = null, aimHead = null, aimMat = null;
-var chargeGroup = null, chargeSegs = [], chargeMat = null, pulseRing = null;
+var chargeGroup = null, chargeSegs = [], chargeMat = null, chargePerfectMat = null, pulseRing = null;
 function buildAimVisuals(){
   aimMat = new THREE.MeshBasicMaterial({ color:0xffc94d, transparent:true, opacity:0.95, depthWrite:false });
   aimGroup = new THREE.Group();
@@ -1935,10 +2098,11 @@ function buildAimVisuals(){
   aimGroup.visible = false;
   scene.add(aimGroup);
   chargeMat = new THREE.MeshBasicMaterial({ color:0x3fe0a0, transparent:true, opacity:0.95, depthWrite:false });
+  chargePerfectMat = new THREE.MeshBasicMaterial({ color:0xffc94d, transparent:true, opacity:0.4, depthWrite:false });
   chargeGroup = new THREE.Group();
   var segGeo = new THREE.BoxGeometry(0.16, 0.05, 0.07);
   for (var i = 0; i < 36; i++){
-    var seg = new THREE.Mesh(segGeo, chargeMat);
+    var seg = new THREE.Mesh(segGeo, (i >= 29 && i <= 33) ? chargePerfectMat : chargeMat);
     var a = i/36*Math.PI*2;
     seg.position.set(Math.cos(a), 0, Math.sin(a));
     seg.rotation.y = -a;
@@ -1991,7 +2155,8 @@ function updateAimVisuals(now){
   aimShaft.quaternion.setFromUnitVectors(_v2.set(0,1,0), _v1);
   aimHead.position.set(wx + _v1.x*(start + len + 0.15), wy + 0.22, wz + _v1.z*(start + len + 0.15));
   aimHead.quaternion.setFromUnitVectors(_v2.set(0,1,0), _v1);
-  powerColor(power, aimMat.color);
+  var inPerfect = C.isPerfectPower(power);
+  if (inPerfect) aimMat.color.set(0xffc94d); else powerColor(power, aimMat.color);
   chargeGroup.visible = true;
   chargeGroup.position.set(wx, wy + 0.07, wz);
   var segR = r + 0.2;
@@ -2000,12 +2165,15 @@ function updateAimVisuals(now){
     var a = -Math.PI/2 + i/36*Math.PI*2;
     chargeSegs[i].position.set(Math.cos(a)*segR, 0, Math.sin(a)*segR);
     chargeSegs[i].rotation.y = -a;
-    chargeSegs[i].visible = i < lit;
+    chargeSegs[i].visible = (i >= 29 && i <= 33) || i < lit;   /* perfect zone always marked */
   }
-  powerColor(power, chargeMat.color);
+  chargePerfectMat.opacity = inPerfect ? 1 : (power > C.PERFECT_MAX ? 0.95 : 0.42);
+  if (inPerfect) chargeMat.color.set(0xffc94d); else powerColor(power, chargeMat.color);
   if (pctEl){
     pctEl.style.display = "block";
-    pctEl.textContent = power >= 1 ? "MAX" : Math.round(power*100) + "%";
+    pctEl.textContent = power >= 1 ? "MAX"
+      : (inPerfect ? "完美区 " + Math.round(power*100) + "%" : Math.round(power*100) + "%");
+    pctEl.style.color = inPerfect ? "#ffc94d" : (power >= 0.7 ? "#ffd98a" : "#ffffff");
     projectTo(pctEl, wx, wy + 1.25, wz);
   }
 }
@@ -2387,7 +2555,7 @@ function aimFromPoint(p){
 }
 function beginCharge(pointerId, point){
   if (state !== "aim" || charge) return;
-  charge = { t0: performance.now(), dx: 0, dy: -1, power: 0, pointerId: pointerId };
+  charge = { t0: performance.now(), dx: 0, dy: -1, power: 0, pointerId: pointerId, inPerfect: false };
   if (point) aimFromPoint(point);
   $("powerWrap").classList.add("on");
   startChargeTone();
@@ -2396,7 +2564,7 @@ function releaseCharge(){
   if (!charge) return;
   var c = charge; charge = null;
   stopChargeTone();
-  $("powerWrap").classList.remove("on");
+  $("powerWrap").classList.remove("on", "perfect", "near");
   if (state !== "aim") return;
   launch(c.power, c.dx, c.dy);
 }
@@ -2417,7 +2585,7 @@ glBox.addEventListener("pointerup", function(e){
 });
 glBox.addEventListener("pointercancel", function(e){
   if (charge && e.pointerId === charge.pointerId){
-    charge = null; stopChargeTone(); $("powerWrap").classList.remove("on");
+    charge = null; stopChargeTone(); $("powerWrap").classList.remove("on", "perfect", "near");
   }
 });
 var aimAngle = -Math.PI/2;
@@ -2432,6 +2600,8 @@ window.addEventListener("keydown", function(e){
     e.preventDefault();
     if (!e.repeat){ ensureAudio(); beginCharge("key", null);
       if (charge){ charge.dx = Math.cos(aimAngle); charge.dy = Math.sin(aimAngle); } }
+  } else if (e.code === "KeyR"){
+    if (!e.repeat) toggleSpinDir();
   } else if (e.code === "ArrowLeft" || e.code === "ArrowRight"){
     e.preventDefault();
     aimAngle += (e.code === "ArrowLeft" ? -1 : 1) * 0.14;
@@ -2445,16 +2615,35 @@ window.addEventListener("keyup", function(e){
 });
 
 function launch(power, dx, dy){
-  C.launchTop(tops[0], power, dx, dy);
-  var aiPower = 0.62 + Math.random()*0.38;
+  var youPerfect = C.launchTop(tops[0], power, dx, dy);
+  var aiPower = C.aiLaunchPower();
   var ang = Math.atan2(CY - tops[1].y, CX - tops[1].x) + (Math.random()-0.5)*1.0;
-  C.launchTop(tops[1], aiPower, Math.cos(ang), Math.sin(ang));
+  var aiPerfect = C.launchTop(tops[1], aiPower, Math.cos(ang), Math.sin(ang));
   state = "battle";
-  setBanner(power > 0.92 ? "满力发射！开战！" : "开战！", null, 1000);
+  if (youPerfect && aiPerfect){
+    showSkillFlash("双方完美发射！", "you");
+    setBanner("双方都完美发射！开战！", null, 1400);
+  } else if (youPerfect){
+    showSkillFlash("完美发射！", "you");
+    setBanner("完美发射！转速 +12%，开战！", null, 1400);
+  } else if (aiPerfect){
+    showSkillFlash("AI 完美发射！", "ai");
+    setBanner("AI 完美发射，转速占优，小心！", "warn", 1400);
+  } else {
+    setBanner(power >= 0.99 ? "满力发射！开战！" : "开战！", null, 1000);
+  }
+  if (youPerfect || aiPerfect) sfxPerfect();
+  if (youPerfect) vibrate(35);
   hint.innerHTML = "陀螺已发射。飘出的数字是扣掉的<b>结构</b>；碰撞攒<b>能量</b>，满了点右下角按钮（或按空格）放技能。盯住 AI 的能量条，它释放前会闪烁预警。";
   syncSelectionUI();
   sfxLaunch(power); humStart();
   spawnRing(tops[0].x, tops[0].y, "#35d6ff"); spawnRing(tops[1].x, tops[1].y, "#ff4d8d");
+  [tops[0], tops[1]].forEach(function(top){
+    if (!top.perfectLaunch) return;
+    spawnRing(top.x, top.y, "#ffc94d", true);
+    spawnSparks(top.x, top.y, 40, "#ffc94d", 300);
+    spawnFlash(top.x, top.y, 460);
+  });
 }
 
 /* ================= main loop ================= */
@@ -2471,8 +2660,17 @@ function frame(now){
     tops.forEach(function(top){ top.angle += top.dir*1.6*dt; top.wobble += dt*3; });
     if (charge){
       charge.power = Math.min(1, (now - charge.t0)/1000/CHARGE_TIME);
+      var inPerfectNow = C.isPerfectPower(charge.power);
       $("powerFill").style.width = (charge.power*100) + "%";
-      $("powerPct").textContent = charge.power >= 1 ? "MAX" : Math.round(charge.power*100) + "%";
+      $("powerPct").textContent = charge.power >= 1 ? "MAX"
+        : (inPerfectNow ? "完美区 " + Math.round(charge.power*100) + "%"
+                        : Math.round(charge.power*100) + "%");
+      $("powerWrap").classList.toggle("perfect", inPerfectNow);
+      $("powerWrap").classList.toggle("near",
+        !inPerfectNow && charge.power >= 0.7 && charge.power < C.PERFECT_MIN);
+      if (inPerfectNow && !charge.inPerfect){ sfxPerfectCue(true); vibrate(12); }
+      else if (!inPerfectNow && charge.inPerfect && charge.power > C.PERFECT_MAX) sfxPerfectCue(false);
+      charge.inPerfect = inPerfectNow;
       updateChargeTone(charge.power);
     }
   } else if (state === "battle"){
